@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; }
+    #play-btn {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 999; padding: 12px 24px; font-size: 16px;
+      background: #000; color: #fff; border: none; border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+  <button id="play-btn">Включить звук / Старт</button>
+
+  <a-scene mindar-image="imageTargetSrc: ./targets.mind;" color-space="sRGB" renderer="colorManagement: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+    <a-assets>
+      <video id="vid" src="./video.mp4" preload="auto" loop crossorigin="anonymous" playsinline webkit-playsinline></video>
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity mindar-image-target="targetIndex: 0">
+      <!-- height="1.33" рассчитано под вертикальное фото 3:4. Для 16:9 поставьте 0.56 -->
+      <a-video src="#vid" position="0 0 0" height="1.33" width="1"></a-video>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const btn = document.getElementById('play-btn');
+    const vid = document.getElementById('vid');
+    btn.addEventListener('click', () => {
+      vid.play();
+      btn.style.display = 'none';
+    });
+  </script>
+</body>
+</html>
