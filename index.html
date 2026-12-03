@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>AR Photo</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+    .a-enter-vr, .a-enter-ar { display: none !important; }
+    #start {
+      position: fixed; inset: 0; z-index: 10000;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.85);
+    }
+    #start button {
+      padding: 18px 36px; font-size: 20px; border: 0; border-radius: 12px;
+      background: #fff; color: #000;
+    }
+  </style>
+</head>
+<body>
+  <div id="log" style="position:fixed;top:0;left:0;right:0;z-index:20000;background:rgba(0,0,0,.7);color:#0f0;font:13px monospace;padding:6px;white-space:pre-wrap;pointer-events:none"></div>
+  <div id="start"><button id="start-btn">▶ Старт</button></div>
+
+  <!-- Видео вне a-assets, чтобы сцена не ждала его загрузки -->
+  <video id="vid" src="./video.mp4" preload="auto" loop playsinline webkit-playsinline
+         crossorigin="anonymous" style="display:none"></video>
+
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiLoading: yes; uiScanning: yes; uiError: yes"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+    >
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+      <!-- фото 2754x1536, видео 16:9 -->
+      <a-video src="#vid" position="0 0 0" width="1" height="0.5625"></a-video>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const logEl = document.getElementById('log');
+    function log(t){ logEl.textContent += t + '\n'; }
+    window.addEventListener('error', e => log('ОШИБКА: ' + e.message));
+    window.addEventListener('unhandledrejection', e => log('ОШИБКА: ' + (e.reason && e.reason.message || e.reason)));
+    log('1 страница открыта');
+    const scene  = document.querySelector('a-scene');
+    const vid    = document.getElementById('vid');
+    const target = document.getElementById('target');
+    const startEl = document.getElementById('start');
+    const btn    = document.getElementById('start-btn');
+
+
+    function startAR() {
+      const sys = scene.systems['mindar-image-system'];
+      log('3 запускаю камеру');
+      sys.start(); // запуск камеры
+    }
+
+    btn.addEventListener('click', () => {
+      // Разблокировка видео со звуком по нажатию
+      vid.muted = false;
+      vid.play().then(() => { vid.pause(); log('2 видео готово'); }).catch(e => log('видео: ' + e.message));
+      startEl.style.display = 'none';
+
+      if (scene.hasLoaded) startAR();
+      else scene.addEventListener('loaded', startAR, { once: true });
+    });
+
+    scene.addEventListener('arReady', () => log('4 камера работает, наведите на фото'));
+    scene.addEventListener('arError', e => log('ОШИБКА камеры: ' + JSON.stringify(e.detail)));
+    vid.addEventListener('error', () => log('ОШИБКА видеофайла'));
+    target.addEventListener('targetFound', () => { log('5 фото найдено'); vid.play().catch(e => log('видео: ' + e.message)); });
+    target.addEventListener('targetLost',  () => { log('фото потеряно'); vid.pause(); });
+  </script>
+</body>
+</html>
